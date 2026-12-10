@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 오피스</title>
+    <script type="module" src="/main.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>🏢 AI 오피스</h1>
+        <p class="subtitle">클로드 · 코덱스 · 피클 · 방글이가 함께 일하는 온라인 오피스 (1차 버전)</p>
+      </div>
+      <div class="top-right">
+        <span id="tauri-status" class="badge">연결 확인 중…</span>
+        <button id="btn-employees" type="button">직원 관리</button>
+        <button id="btn-help" type="button">사용법</button>
+      </div>
+    </header>
+
+    <div id="notice" class="notice">
+      ⚠️ 1차 버전 안내: 이 오피스는 화면 시뮬레이션 + 방글이 조율 구조입니다.
+      클로드·코덱스의 실제 작업은 <b>당신의 PC에 로그인된 세션</b>에서만 실행됩니다.
+      비밀번호는 어디에도 저장하지 않습니다. 자세한 내용은 README를 참고하세요.
+    </div>
+
+    <main class="layout">
+      <!-- 왼쪽: 오피스 뷰 -->
+      <section class="office-panel">
+        <div class="panel-head">
+          <h2>오피스</h2>
+          <span id="office-clock" class="muted"></span>
+          <span id="working-count" class="badge"></span>
+        </div>
+        <canvas id="office-canvas" width="920" height="560"></canvas>
+        <p class="hint">
+          직원을 클릭하면 그 직원이 말을 걸어요. 일을 맡기면 자기 책상으로 걸어가 앉습니다.
+          다른 직원을 함께 언급하면(예: “클로드야 코덱스한테 전달해줘”) 먼저 그 직원 책상으로 걸어갑니다.
+        </p>
+        <div id="task-list" class="task-list">
+          <h3>일 목록</h3>
+          <ul id="tasks-ul"></ul>
+        </div>
+      </section>
+
+      <!-- 오른쪽: 전체 채팅창 -->
+      <aside class="chat-panel">
+        <div class="panel-head">
+          <h2>전체 채팅</h2>
+          <button id="btn-clear-chat" type="button" class="small">채팅 지우기</button>
+        </div>
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+        <form id="assign-form" class="assign-form">
+          <div class="assign-row">
+            <select id="assignee-select" aria-label="일 맡길 직원"></select>
+            <label class="important-label">
+              <input type="checkbox" id="important-check" />
+              중요한 일 (승인 필요)
+            </label>
+          </div>
+          <div class="assign-row">
+            <input
+              id="assign-input"
+              placeholder="예: 클로드야, 이 글 다듬어줘 / 코덱스야, 이 기능 코드 짜줘"
+              autocomplete="off"
+            />
+            <button type="submit">일 맡기기</button>
+          </div>
+        </form>
+
+        <div class="agent-status">
+          <h3>연결 상태 (내 PC 기준)</h3>
+          <ul id="agent-status-ul">
+            <li>확인 중…</li>
+          </ul>
+          <p class="muted small-text">
+            “찾음”은 해당 CLI가 이 PC에 설치돼 있다는 뜻이고, 실제 작업은 로그인된 계정으로만
+            실행됩니다. “없음”이면 먼저 Claude Code / Codex를 설치하고 로그인하세요.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 직원 관리 모달 -->
+    <div id="employee-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="직원 관리">
+      <div class="modal-box">
+        <div class="panel-head">
+          <h2>직원 관리</h2>
+          <button id="btn-close-modal" type="button" class="small">닫기</button>
+        </div>
+        <p class="muted">
+          역할은 나중에 당신이 직접 세팅합니다. 기본 역할은 “나중에 세팅”으로 비워둡니다.
+          직원은 언제든 더 늘릴 수 있습니다.
+        </p>
+        <ul id="employee-list" class="employee-list"></ul>
+        <form id="add-employee-form" class="add-form">
+          <input id="new-name" placeholder="직원 이름 (예: 제미나이)" required />
+          <select id="new-service">
+            <option value="Claude">Claude</option>
+            <option value="Codex">Codex</option>
+            <option value="기타 AI">기타 AI</option>
+            <option value="Muse">Muse</option>
+          </select>
+          <input id="new-color" type="color" value="#0ea5e9" title="직원 색상" />
+          <button type="submit">직원 추가</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 사용법 모달 -->
+    <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="사용법">
+      <div class="modal-box">
+        <div class="panel-head">
+          <h2>사용법</h2>
+          <button id="btn-close-help" type="button" class="small">닫기</button>
+        </div>
+        <ol class="help-list">
+          <li>아래 입력창에서 직원을 고르고 일을 적어 “일 맡기기”를 누르세요. 글 안에 “클로드야 …”처럼 이름을 적으면 그 직원이 받습니다.</li>
+          <li>일을 받은 직원은 자기 책상으로 걸어가 일합니다. 일하는 동안 말풍선이 뜹니다.</li>
+          <li>“중요한 일”에 체크하면, 직원이 바로 끝내지 않고 승인 대기 상태가 됩니다. 채팅창의 승인 카드에서 <b>승인</b> 또는 <b>반려</b>를 눌러주세요.</li>
+          <li>직원 역할은 <b>직원 관리</b>에서 나중에 직접 정하세요. 직원을 추가·수정·삭제할 수 있습니다.</li>
+          <li>대화·일 목록·직원 설정은 이 PC 브라우저(localStorage)에 저장됩니다.</li>
+          <li>실제 Claude Code / Codex 작업은 Windows 앱에서, 로그인된 세션으로만 실행됩니다. 비밀번호는 절대 입력하지 마세요.</li>
+        </ol>
+      </div>
+    </div>
+  </body>
+</html>
