@@ -1,0 +1,50 @@
+# AI 오피스 — Windows 빌드 (GitHub Actions)
+# 이 워크플로는 Windows 러너에서 Tauri 앱을 빌드해 .exe / .msi 설치 파일을 만듭니다.
+# 리눅스 VM에서는 Windows용 .exe를 직접 만들 수 없기 때문에, 이 방식을 씁니다.
+#
+# 사용법: 이 폴더(ai-office-app)를 GitHub 저장소의 루트로 올린 뒤,
+# Actions 탭에서 이 워크플로를 실행하세요.
+# 완료되면 Artifacts에서 windows-installer를 내려받을 수 있습니다.
+# (서명이 없으면 서명 관련 시크릿은 비워두면 됩니다. 빌드는 서명 없이도 됩니다.)
+
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node.js 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Rust 설치
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 아이콘 생성 (SVG에서)
+        run: npx @tauri-apps/cli icon src/assets/tauri.svg
+
+      - name: Tauri 빌드 (Windows)
+        run: npm run build
+
+      - name: 설치 파일 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: warn
