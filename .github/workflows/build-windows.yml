@@ -35,7 +35,7 @@ jobs:
         run: npm ci
 
       - name: 아이콘 생성 (SVG에서)
-        run: npx @tauri-apps/cli icon src/assets/tauri.svg
+        run: npx @tauri-apps/cli icon src/assets/tauri.svg --fit cover
 
       - name: Tauri 빌드 (Windows)
         run: npm run build
